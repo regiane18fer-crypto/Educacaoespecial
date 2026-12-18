@@ -105,7 +105,7 @@
       const ex = mapa.get(k);
       mapa.set(k, {
         ra: g.ra, nome: g.nome, escola: g.escola, serie: [...g.series].join('; '), deficiencia: [...g.defs].join('; '),
-        feito: (ex && ex.feito) || registros.some(r => semZeros(r.ra) === semZeros(g.ra)), pulado: ex ? !!ex.pulado : false, motivo: ex ? ex.motivo : undefined
+        feito: (ex && ex.feito) || registros.some(r => semZeros(r.ra) === semZeros(g.ra) && norm(r.escola || '') === norm(g.escola || '')), pulado: ex ? !!ex.pulado : false, motivo: ex ? ex.motivo : undefined
       });
     });
     await gravar('fila', [...mapa.values()]);
@@ -119,30 +119,62 @@
     input.focus(); input.value = v;
     ['input', 'change', 'keyup'].forEach(t => input.dispatchEvent(new Event(t, { bubbles: true })));
   }
-  function campoCaptcha() {
+  // Encontrar campo (input/select) que vem depois de um rótulo com determinado texto
+  function campoPorRotulo(rotulos, filtro) {
     for (const d of docs()) {
-      const lab = [...d.querySelectorAll('label, td, span, div, b, strong')].find(e => e.children.length === 0 && norm(e.textContent).includes('digite o codigo'));
-      if (!lab) continue;
-      const i = [...d.querySelectorAll('input[type=text], input:not([type])')].find(x => visivel(x) && (lab.compareDocumentPosition(x) & SEG));
-      if (i) return i;
+      for (const rot of rotulos) {
+        const lab = [...d.querySelectorAll('label, td, span, div, b, strong, th')]
+          .find(e => e.children.length === 0 && norm(e.textContent).includes(rot));
+        if (!lab) continue;
+        const campos = [...d.querySelectorAll('input[type=text], input:not([type]), select')]
+          .filter(x => visivel(x) && (lab.compareDocumentPosition(x) & SEG));
+        const campo = filtro ? campos.find(filtro) : campos[0];
+        if (campo) return campo;
+      }
     }
     return null;
   }
+  function campoCaptcha() {
+    return campoPorRotulo(['digite o codigo', 'codigo da imagem', 'digite o codigo da imagem', 'captcha'],
+      x => x.tagName === 'INPUT');
+  }
   function acharCampoRA() {
     for (const d of docs()) {
-      const lab = [...d.querySelectorAll('label, td, span, div, b, strong')].find(e => e.children.length === 0 && norm(e.textContent).trim().startsWith('ra do aluno'));
+      const lab = [...d.querySelectorAll('label, td, span, div, b, strong, th')]
+        .find(e => e.children.length === 0 && /ra\s*(do\s*)?aluno/.test(norm(e.textContent)));
       if (!lab) continue;
       const cap = campoCaptcha();
-      const ins = [...d.querySelectorAll('input[type=text], input:not([type])')].filter(x => x !== cap && visivel(x) && (lab.compareDocumentPosition(x) & SEG));
-      if (ins.length) return ins.slice(0, 2);
+      const ins = [...d.querySelectorAll('input[type=text], input:not([type])')]
+        .filter(x => x !== cap && visivel(x) && (lab.compareDocumentPosition(x) & SEG));
+      if (ins.length) return ins.slice(0, 3);
     }
     return null;
+  }
+  // Preencher "Ano letivo" e "Tipo de pesquisa" que a SED exige antes da busca
+  async function preencherFiltrosBusca() {
+    const ano = String(new Date().getFullYear());
+    const campoAno = campoPorRotulo(['ano letivo', 'ano-letivo'], null);
+    if (campoAno) {
+      if (campoAno.tagName === 'SELECT') {
+        const opts = [...campoAno.options].map(o => o.text.trim());
+        const alvo = opts.find(t => t === ano) || opts.find(t => t.includes(ano)) || opts[opts.length - 1];
+        if (alvo) setValor(campoAno, alvo.value ?? alvo);
+      } else {
+        setValor(campoAno, ano);
+      }
+    }
+    const campoTipo = campoPorRotulo(['tipo de pesquisa', 'tipo de busca'], x => x.tagName === 'SELECT');
+    if (campoTipo) {
+      const alvo = [...campoTipo.options].find(o => /(^|\W)ra(\W|$)/.test(norm(o.text)) || norm(o.text).includes('ra do aluno'));
+      if (alvo) setValor(campoTipo, alvo.value);
+    }
   }
   function preencherRA(ra) {
     const ins = acharCampoRA();
     if (!ins) return false;
     setValor(ins[0], ra);
-    if (ins[1]) setValor(ins[1], '');
+    if (ins[1]) setValor(ins[1], ''); // dígito
+    if (ins[2]) setValor(ins[2], ''); // UF
     return true;
   }
   function clicarPesquisar() {
@@ -303,19 +335,19 @@
     let ultimoVal = '', desde = 0, avisou = false;
     while (await loteAtivo()) {
       const inp = campoCaptcha();
-      if (!inp) return true;
+      if (!inp) return true; // sem captcha na tela, segue
       const v = inp.value.trim();
       if (forcarContinuar) { forcarContinuar = false; return true; }
-      if (v.length >= 4 && (!exigirNovo || v !== ultimoCaptcha)) {
+      if (v.length >= 3 && (!exigirNovo || v !== ultimoCaptcha)) {
         if (v !== ultimoVal) { ultimoVal = v; desde = Date.now(); }
-        if (Date.now() - desde >= 700) return true;
+        if (Date.now() - desde >= 600) return true;
       } else {
         ultimoVal = '';
         if (!avisou) {
           avisou = true;
           msg(exigirNovo ? 'A SED pediu um novo código. Digite o código da imagem: a verificação continua sozinha.'
             : 'Digite o código da imagem (captcha): a verificação continua sozinha.', true);
-          inp.focus();
+          try { inp.focus(); } catch (e) { /* ignora */ }
         }
       }
       await esperar(400);
@@ -324,7 +356,7 @@
   }
   async function aguardarResultado(ra) {
     const t0 = Date.now();
-    while (Date.now() - t0 < 12000) {
+    while (Date.now() - t0 < 20000) {
       await esperar(400);
       if (!(await loteAtivo())) return { tipo: 'parou' };
       const d = dialogoCaptcha();
@@ -343,23 +375,30 @@
     return null;
   }
   async function processarAluno(alvo) {
-    for (let tent = 0; tent < 3; tent++) {
+    for (let tent = 0; tent < 4; tent++) {
       if (!(await loteAtivo())) return 'parou';
       if (acharCabecalho()) await fecharFicha();
-      if (!preencherRA(alvo.ra)) return pararLote('Não achei o campo de RA. Abra a Ficha do Aluno (Gestão Escolar > Cadastro de Alunos > Informações dos Alunos > Ficha do Aluno).');
+      await preencherFiltrosBusca();
+      if (!preencherRA(alvo.ra)) return 'campo RA não encontrado';
       if (!(await garantirCaptcha(tent > 0))) return 'parou';
       const inp = campoCaptcha();
       ultimoCaptcha = inp ? inp.value.trim() : '';
-      if (!clicarPesquisar()) return pararLote('Não achei o botão Pesquisar.');
+      if (!clicarPesquisar()) return 'botão Pesquisar não encontrado';
       const res = await aguardarResultado(alvo.ra);
       if (res.tipo === 'parou') return 'parou';
-      if (res.tipo === 'captcha' || (res.tipo === 'tempo' && campoCaptcha() && !campoCaptcha().value.trim())) {
-        msg('A SED não aceitou o código da imagem.', true);
+      if (res.tipo === 'captcha') {
+        msg('A SED não aceitou o código da imagem. Digite um novo código para continuar.', true);
         ultimoCaptcha = ultimoCaptcha || '__invalido__';
         continue;
       }
       if (res.tipo === 'vazio') return 'não encontrado na pesquisa';
-      if (res.tipo === 'tempo') return 'sem resposta da SED';
+      if (res.tipo === 'tempo') {
+        if (campoCaptcha() && !campoCaptcha().value.trim()) {
+          msg('Digite o código da imagem para continuar.', true);
+          continue;
+        }
+        return 'sem resposta da SED';
+      }
       res.alvo.click();
       const cab = await aguardarCabecalho(alvo.ra);
       if (!cab) return 'a ficha não abriu';
@@ -368,39 +407,59 @@
       await fecharFicha();
       return r.ok ? 'ok' : r.erro;
     }
-    return pararLote('O código da imagem não foi aceito 3 vezes. Confira o código e clique em "Verificar lista inteira" para continuar de onde parou.');
+    return 'código da imagem não aceito após várias tentativas';
   }
   async function rodarLote() {
     if (loteRodando) return;
     loteRodando = true;
     atualizarFila();
+    let errosSeguidos = 0;
+    const tentativas = new Map(); // chave -> nº de tentativas nesta execução (evita loop infinito)
+    const chave = x => semZeros(x.ra) + '|' + norm(x.escola || '');
     try {
       while (await loteAtivo()) {
         const fila = await ler('fila', []);
-        const alvo = fila.find(x => !x.feito && !x.pulado);
+        let alvo = fila.find(x => !x.feito && !x.pulado && (tentativas.get(chave(x)) || 0) < 2);
+        // Segunda passagem: retenta os que falharam, no máximo 2 vezes cada
+        if (!alvo) alvo = fila.find(x => !x.feito && x.pulado && (tentativas.get(chave(x)) || 0) < 2);
         if (!alvo) break;
+        const k = chave(alvo);
+        tentativas.set(k, (tentativas.get(k) || 0) + 1);
         const feitos = fila.filter(x => x.feito).length;
         msg(`Verificando ${alvo.nome} (${feitos + 1} de ${fila.length})…`);
         const r = await processarAluno(alvo);
-        if (r === 'parou') return;
-        if (r !== 'ok') {
-          const f2 = await ler('fila', []);
-          const it = f2.find(x => semZeros(x.ra) === semZeros(alvo.ra) && norm(x.escola) === norm(alvo.escola));
-          if (it) { it.pulado = true; it.motivo = r; await gravar('fila', f2); }
+        if (r === 'parou') { msg('Verificação pausada pelo usuário.'); break; }
+        const f2 = await ler('fila', []);
+        const it = f2.find(x => chave(x) === k);
+        if (r === 'ok') {
+          errosSeguidos = 0;
+          if (it) { it.feito = true; it.pulado = false; delete it.motivo; }
+        } else {
+          errosSeguidos++;
+          if (it) { it.pulado = true; it.motivo = r; }
         }
+        await gravar('fila', f2);
         await atualizarFila();
-        await esperar(1200);
-      }
-      if (await loteAtivo()) {
-        await gravar('lote', { ativo: false });
-        const fila = await ler('fila', []);
-        const falhas = fila.filter(x => !x.feito).length;
-        msg(`Concluído! ${fila.length - falhas} aluno(s) verificado(s)` + (falhas ? `, ${falhas} não consegui verificar (veja no dashboard).` : '.') + ' O Excel foi baixado.');
-        await baixarExcel();
+        // Se muitos erros seguidos (provável problema de interface), pausa para não travar
+        if (errosSeguidos >= 5) {
+          msg('Vários alunos seguidos falharam. Verifique a tela da SED e clique em "Verificar lista inteira" para retomar.', true);
+          break;
+        }
+        await esperar(1000);
       }
     } catch (e) {
-      await pararLote('Erro no modo lote: ' + e.message);
-    } finally { loteRodando = false; atualizarFila(); }
+      msg('Erro no modo lote: ' + e.message, true);
+    } finally {
+      // SEMPRE encerra o lote e gera o relatório com o que foi verificado
+      await gravar('lote', { ativo: false });
+      const fila = await ler('fila', []);
+      const ok = fila.filter(x => x.feito).length;
+      const falhas = fila.filter(x => !x.feito).length;
+      msg(`Concluído! ${ok} aluno(s) verificado(s)` + (falhas ? `, ${falhas} não verificados (veja no dashboard).` : '.') + ' O Excel foi baixado.');
+      await baixarExcel();
+      loteRodando = false;
+      atualizarFila();
+    }
   }
   function urlPeloMenu() {
     for (const d of docs()) {
