@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Verificador de Documentos – Educação Especial (SED)",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "description": "Captura a lista de alunos com necessidades especiais por escola e confere, na aba Deficiência da Ficha do Aluno (SED), quais documentos estão cadastrados.",
   "permissions": [
-    "storage"
+    "storage",
+    "downloads"
   ],
   "content_scripts": [
     {
