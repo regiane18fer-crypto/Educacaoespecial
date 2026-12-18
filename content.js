@@ -23,7 +23,12 @@
   // ==========================
 
   const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const semZeros = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+  // RA da SED: 8 dígitos + dígito verificador (ex.: 12345678-0).
+  // Compara apenas a base, senão "12345678" (ficha) != "12345678-0" (lista).
+  const semZeros = s => {
+    const base = String(s || '').split('-')[0].replace(/\D/g, '').replace(/^0+/, '');
+    return base.length > 8 ? base.slice(0, 8) : base;
+  };
   const esperar = ms => new Promise(r => setTimeout(r, ms));
   const visivel = el => !!el && el.getClientRects().length > 0;
   const dt = s => { const m = (s || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? +m[3] * 10000 + +m[2] * 100 + +m[1] : 0; };
@@ -156,9 +161,9 @@
     const campoAno = campoPorRotulo(['ano letivo', 'ano-letivo'], null);
     if (campoAno) {
       if (campoAno.tagName === 'SELECT') {
-        const opts = [...campoAno.options].map(o => o.text.trim());
-        const alvo = opts.find(t => t === ano) || opts.find(t => t.includes(ano)) || opts[opts.length - 1];
-        if (alvo) setValor(campoAno, alvo.value ?? alvo);
+        const opts = [...campoAno.options];
+        const alvo = opts.find(o => o.text.trim() === ano) || opts.find(o => o.text.includes(ano)) || opts[opts.length - 1];
+        if (alvo) setValor(campoAno, alvo.value ?? alvo.text.trim());
       } else {
         setValor(campoAno, ano);
       }
@@ -263,7 +268,7 @@
       ultima: lau.map(x => x.ultima).sort((a, b) => dt(a) - dt(b)).pop() || '' });
     return lista.map(x => ({ ...x, essencial: ESSENCIAIS.includes(x.nome) }));
   }
-  async function lerFichaAberta(cab) {
+  async function lerFichaAberta(cab, alvo) {
     await abrirAbaDeficiencia(cab.doc);
     let th = null;
     for (let i = 0; i < 8 && !th; i++) { th = acharThInfo(cab.doc); if (!th) await esperar(500); }
@@ -279,13 +284,17 @@
     const lista = montarDocs(linhas);
     const outros = [...new Set(linhas.filter(x => !DOCUMENTOS.some(d => d.termos.some(t => norm(x.tipo).includes(t)))).map(x => x.tipo))];
     const fila = await ler('fila', []);
-    const item = fila.find(x => semZeros(x.ra) === semZeros(cab.ra));
+    // No lote usamos o alvo da fila (RA + escola). No modo manual, cai no primeiro RA compatível.
+    const item = alvo
+      ? fila.find(x => semZeros(x.ra) === semZeros(alvo.ra) && norm(x.escola || '') === norm(alvo.escola || ''))
+      : fila.find(x => semZeros(x.ra) === semZeros(cab.ra));
+    const escola = item ? item.escola : '';
     const reg = {
-      aluno: cab.nome, ra: cab.ra, escola: item ? item.escola : '', serie: item ? item.serie : '', deficiencia: item ? item.deficiencia : '',
+      aluno: cab.nome, ra: cab.ra, escola, serie: item ? item.serie : '', deficiencia: item ? item.deficiencia : '',
       data: new Date().toLocaleDateString('pt-BR'), docs: lista, laudoMarcado: laudoMarcado(cab.doc), outros, linhas
     };
     let registros = await ler('registros', []);
-    registros = registros.filter(r => semZeros(r.ra) !== semZeros(cab.ra));
+    registros = registros.filter(r => !(semZeros(r.ra) === semZeros(cab.ra) && norm(r.escola || '') === norm(escola)));
     registros.push(reg);
     await gravar('registros', registros);
     if (item) { item.feito = true; item.pulado = false; delete item.motivo; await gravar('fila', fila); }
@@ -402,7 +411,7 @@
       res.alvo.click();
       const cab = await aguardarCabecalho(alvo.ra);
       if (!cab) return 'a ficha não abriu';
-      const r = await lerFichaAberta(cab);
+      const r = await lerFichaAberta(cab, alvo);
       if (r.ok) mostrarResultado(r.reg);
       await fecharFicha();
       return r.ok ? 'ok' : r.erro;
@@ -490,7 +499,8 @@
   }
   async function baixarExcel() {
     const registros = await ler('registros', []), fila = await ler('fila', []);
-    const nao = fila.filter(f => !registros.some(r => semZeros(r.ra) === semZeros(f.ra)));
+    const nao = fila.filter(f => !registros.some(r =>
+      semZeros(r.ra) === semZeros(f.ra) && norm(r.escola || '') === norm(f.escola || '')));
     if (!registros.length && !nao.length) return msg('Não há dados para o Excel ainda.', true);
     VSED_XLSX.baixar(`documentos_educacao_especial_${new Date().toISOString().slice(0, 10)}.xlsx`, VSED_XLSX.planilhaDocumentos(registros, nao));
   }
