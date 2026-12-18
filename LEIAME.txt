@@ -1,4 +1,4 @@
-VERIFICADOR DE DOCUMENTOS – EDUCAÇÃO ESPECIAL (SED)  v3.1.2
+VERIFICADOR DE DOCUMENTOS – EDUCAÇÃO ESPECIAL (SED)  v3.1.3
 
 INSTALAÇÃO / ATUALIZAÇÃO (Chrome ou Edge)
 1. Descompacte a pasta (substitua a antiga).
@@ -11,8 +11,9 @@ USO (um comando só)
    - A extensão captura a lista, abre a Ficha do Aluno em outra aba e percorre TODOS os alunos:
      preenche automaticamente Ano letivo, Tipo de pesquisa e RA, pesquisa, abre a ficha (lupa),
      lê a tabela "Tipo de Informação" (aba Deficiência) e fecha.
-   - Você só digita o código da imagem (captcha) quando ele pedir. Se a SED recusar o código,
-     a extensão pede um novo e tenta de novo (até 4 vezes por aluno).
+   - Na primeira vez, digite o código da imagem (captcha) no campo da SED quando ele pedir.
+     Ele é salvo e reaproveitado automaticamente em TODOS os próximos alunos e execuções.
+     Se a SED recusar o código, a extensão apaga o salvo e pede um novo (até 4 vezes por aluno).
    - Se um aluno der erro (não encontrado, ficha não abriu, etc.), ele é marcado como pulado e a
      verificação CONTINUA para o próximo. Ao final, os pulados são retentados automaticamente (até 2x).
    - Na primeira vez, se ela não souber o endereço da Ficha, abra a Ficha do Aluno uma vez e clique de novo.
@@ -25,7 +26,8 @@ EXCEL (abas)
  Pendências por escola | Resumo por escola | Registros na SED (cada documento e data cadastrados).
 
 OBSERVAÇÕES
-- Botões: ⏸ Pausar (continua de onde parou ao clicar de novo), ⏩ Continuar (se o código já está digitado).
+- Botões: ⏸ Pausar (continua de onde parou ao clicar de novo), ⏩ Continuar (se o código já está digitado),
+  🗑 Limpar captcha salvo (força a digitar o código novamente).
 - "Verificar de novo também os já verificados" refaz todos.
 - Essenciais: Estudo de Caso, PAEE, PEI, Relatório de Acolhimento e Laudo (qualquer um dos 3).
 - Dados só no seu navegador. Faça backup (JSON) no dashboard antes de limpar.
@@ -51,3 +53,9 @@ CORREÇÃO DA v3.1.2 (download automático)
 - O Chrome bloqueava o clique simulado depois da verificação; agora o arquivo é baixado de verdade.
 - O painel só informa "baixado com sucesso" depois que o navegador confirma o download.
 - Se ainda assim o navegador bloquear, use o botão ⬇ Baixar Excel no painel ou no dashboard.
+
+NOVO NA v3.1.3 (captcha salvo)
+- O último código digitado é registrado e preenchido automaticamente para todos os alunos.
+- Falhas que não são de captcha (aluno não encontrado, ficha não abriu) reaproveitam o mesmo código.
+- Quando a SED recusa o código, o salvo é apagado e a extensão pede um novo.
+- Novo botão "🗑 Limpar captcha salvo" no painel roxo.
