@@ -1,4 +1,4 @@
-VERIFICADOR DE DOCUMENTOS – EDUCAÇÃO ESPECIAL (SED)  v3.0
+VERIFICADOR DE DOCUMENTOS – EDUCAÇÃO ESPECIAL (SED)  v3.1
 
 INSTALAÇÃO / ATUALIZAÇÃO (Chrome ou Edge)
 1. Descompacte a pasta (substitua a antiga).
@@ -8,12 +8,17 @@ INSTALAÇÃO / ATUALIZAÇÃO (Chrome ou Edge)
 USO (um comando só)
 1. Abra o Relatório de Alunos com Necessidades Especiais e gere a lista da escola.
 2. No painel roxo, clique em "▶ Verificar lista inteira (gera Excel)".
-   - A extensão captura a lista, abre a Ficha do Aluno em outra aba e percorre todos os alunos:
-     preenche o RA, pesquisa, abre a ficha, lê a tabela "Tipo de Informação" (aba Deficiência) e fecha.
-   - Você só digita o código da imagem (captcha) quando ele pedir. Se a SED recusar o código, a extensão
-     pausa e espera um novo.
+   - A extensão captura a lista, abre a Ficha do Aluno em outra aba e percorre TODOS os alunos:
+     preenche automaticamente Ano letivo, Tipo de pesquisa e RA, pesquisa, abre a ficha (lupa),
+     lê a tabela "Tipo de Informação" (aba Deficiência) e fecha.
+   - Você só digita o código da imagem (captcha) quando ele pedir. Se a SED recusar o código,
+     a extensão pede um novo e tenta de novo (até 4 vezes por aluno).
+   - Se um aluno der erro (não encontrado, ficha não abriu, etc.), ele é marcado como pulado e a
+     verificação CONTINUA para o próximo. Ao final, os pulados são retentados automaticamente (até 2x).
    - Na primeira vez, se ela não souber o endereço da Ficha, abra a Ficha do Aluno uma vez e clique de novo.
-3. No final, o Excel (.xlsx) é baixado sozinho. O dashboard (ícone da extensão) mostra tudo organizado.
+3. No final, o Excel (.xlsx) é SEMPRE baixado sozinho, mesmo que alguns alunos não tenham sido
+   verificados (eles aparecem na aba Documentos como "NÃO VERIFICADO"). O dashboard (ícone da
+   extensão) mostra tudo organizado.
 
 EXCEL (abas)
  Documentos: escola, aluno, RA, série, deficiência e Sim/Não para cada documento + pendências.
@@ -24,3 +29,11 @@ OBSERVAÇÕES
 - "Verificar de novo também os já verificados" refaz todos.
 - Essenciais: Estudo de Caso, PAEE, PEI, Relatório de Acolhimento e Laudo (qualquer um dos 3).
 - Dados só no seu navegador. Faça backup (JSON) no dashboard antes de limpar.
+
+NOVO NA v3.1 (correções do processamento em lote)
+- Preenche "Ano letivo" e "Tipo de pesquisa" exigidos pela SED antes de pesquisar.
+- Não trava mais quando um aluno dá erro: continua a verificação e gera o relatório ao final.
+- Retentativa automática de alunos com falha (máximo 2 vezes) sem loop infinito.
+- Timeout da pesquisa aumentado de 12s para 20s (redes lentas).
+- Captcha aceito a partir de 3 caracteres e tratamento de código recusado melhorado.
+- Alunos com mesmo RA em escolas diferentes deixaram de ser confundidos.
