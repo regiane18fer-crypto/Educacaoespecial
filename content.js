@@ -35,6 +35,11 @@
   const ler = (k, def) => new Promise(r => chrome.storage.local.get({ [k]: def }, o => r(o[k])));
   const gravar = (k, v) => new Promise(r => chrome.storage.local.set({ [k]: v }, r));
   const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const b64 = bytes => {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
   const SEG = Node.DOCUMENT_POSITION_FOLLOWING;
 
   function docs() {
@@ -464,7 +469,7 @@
       const fila = await ler('fila', []);
       const ok = fila.filter(x => x.feito).length;
       const falhas = fila.filter(x => !x.feito).length;
-      msg(`Concluído! ${ok} aluno(s) verificado(s)` + (falhas ? `, ${falhas} não verificados (veja no dashboard).` : '.') + ' O Excel foi baixado.');
+      msg(`Concluído! ${ok} aluno(s) verificado(s)` + (falhas ? `, ${falhas} não verificados (veja no dashboard).` : '.') + ' Gerando o Excel…');
       await baixarExcel();
       loteRodando = false;
       atualizarFila();
@@ -502,7 +507,24 @@
     const nao = fila.filter(f => !registros.some(r =>
       semZeros(r.ra) === semZeros(f.ra) && norm(r.escola || '') === norm(f.escola || '')));
     if (!registros.length && !nao.length) return msg('Não há dados para o Excel ainda.', true);
-    VSED_XLSX.baixar(`documentos_educacao_especial_${new Date().toISOString().slice(0, 10)}.xlsx`, VSED_XLSX.planilhaDocumentos(registros, nao));
+    const nome = `documentos_educacao_especial_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const bytes = VSED_XLSX.planilhaDocumentos(registros, nao);
+    // O download é feito pelo service worker: um clique sintético da página é bloqueado pelo Chrome.
+    try {
+      const resp = await new Promise(resolve => {
+        chrome.runtime.sendMessage({ acao: 'baixar-xlsx', nome, base64: b64(bytes) }, r => resolve(r));
+      });
+      if (resp && resp.ok) msg(`Excel "${nome}" baixado com sucesso.`);
+      else throw new Error((resp && resp.erro) || 'O navegador não iniciou o download');
+    } catch (e) {
+      // Fallback para versões antigas da extensão (sem permissão "downloads").
+      try {
+        VSED_XLSX.baixar(nome, bytes);
+        msg(`Excel "${nome}" gerado. Se o navegador bloquear, clique em ⬇ Baixar Excel no painel.`, true);
+      } catch (e2) {
+        msg('Não foi possível baixar o Excel: ' + e.message, true);
+      }
+    }
   }
 
   // ---------- Interface ----------
