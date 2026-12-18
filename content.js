@@ -350,17 +350,26 @@
     while (await loteAtivo()) {
       const inp = campoCaptcha();
       if (!inp) return true; // sem captcha na tela, segue
-      const v = inp.value.trim();
       if (forcarContinuar) { forcarContinuar = false; return true; }
+      let v = inp.value.trim();
+      const salvo = (await ler('captcha', '')) || '';
+      // Reaproveita o último código digitado. Só pede outro se a SED rejeitar.
+      if (!exigirNovo && salvo.length >= 3 && v !== salvo) {
+        setValor(inp, salvo);
+        v = salvo;
+      }
       if (v.length >= 3 && (!exigirNovo || v !== ultimoCaptcha)) {
-        if (v !== ultimoVal) { ultimoVal = v; desde = Date.now(); }
-        if (Date.now() - desde >= 600) return true;
+        if (v !== ultimoVal) {
+          ultimoVal = v; desde = Date.now();
+          await gravar('captcha', v); // registra para os próximos alunos/execuções
+        }
+        if (v === salvo || Date.now() - desde >= 600) return true;
       } else {
         ultimoVal = '';
         if (!avisou) {
           avisou = true;
-          msg(exigirNovo ? 'A SED pediu um novo código. Digite o código da imagem: a verificação continua sozinha.'
-            : 'Digite o código da imagem (captcha): a verificação continua sozinha.', true);
+          msg(exigirNovo ? 'A SED não aceitou o código. Digite um novo código da imagem: a verificação continua sozinha.'
+            : 'Digite o código da imagem (captcha): ele será salvo e reaproveitado nos próximos alunos.', true);
           try { inp.focus(); } catch (e) { /* ignora */ }
         }
       }
@@ -389,18 +398,22 @@
     return null;
   }
   async function processarAluno(alvo) {
+    let captchaRejeitado = false;
     for (let tent = 0; tent < 4; tent++) {
       if (!(await loteAtivo())) return 'parou';
       if (acharCabecalho()) await fecharFicha();
       await preencherFiltrosBusca();
       if (!preencherRA(alvo.ra)) return 'campo RA não encontrado';
-      if (!(await garantirCaptcha(tent > 0))) return 'parou';
+      if (!(await garantirCaptcha(captchaRejeitado))) return 'parou';
+      captchaRejeitado = false;
       const inp = campoCaptcha();
       ultimoCaptcha = inp ? inp.value.trim() : '';
       if (!clicarPesquisar()) return 'botão Pesquisar não encontrado';
       const res = await aguardarResultado(alvo.ra);
       if (res.tipo === 'parou') return 'parou';
       if (res.tipo === 'captcha') {
+        captchaRejeitado = true;
+        await gravar('captcha', ''); // código recusado: não reaproveita
         msg('A SED não aceitou o código da imagem. Digite um novo código para continuar.', true);
         ultimoCaptcha = ultimoCaptcha || '__invalido__';
         continue;
@@ -543,6 +556,7 @@
     <div class="vsed-acoes">
       <button id="vsed-pausa">⏸ Pausar</button>
       <button id="vsed-cont" title="Use se o código da imagem já está digitado e a extensão não seguiu">⏩ Continuar</button>
+      <button id="vsed-cap-limpar" title="Apaga o código salvo para que ele seja digitado novamente">🗑 Limpar captcha salvo</button>
     </div>
     <label class="vsed-auto"><input type="checkbox" id="vsed-refazer"> Verificar de novo também os já verificados</label>
     <div id="vsed-status"></div>
@@ -586,6 +600,7 @@
   $('vsed-lote').onclick = comandoLote;
   $('vsed-pausa').onclick = async () => { await gravar('lote', { ativo: false }); msg('Pausado. Clique em "Verificar lista inteira" para continuar de onde parou.'); atualizarFila(); };
   $('vsed-cont').onclick = () => { forcarContinuar = true; };
+  $('vsed-cap-limpar').onclick = async () => { await gravar('captcha', ''); msg('Captcha salvo removido. Digite o código na próxima verificação.'); };
   $('vsed-xlsx').onclick = baixarExcel;
   $('vsed-dash').onclick = () => chrome.runtime.sendMessage({ acao: 'abrir-dashboard' });
   $('vsed-cap').onclick = capturarLista;
