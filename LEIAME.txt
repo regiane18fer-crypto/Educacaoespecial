@@ -1,4 +1,4 @@
-VERIFICADOR DE DOCUMENTOS – EDUCAÇÃO ESPECIAL (SED)  v3.1
+VERIFICADOR DE DOCUMENTOS – EDUCAÇÃO ESPECIAL (SED)  v3.1.1
 
 INSTALAÇÃO / ATUALIZAÇÃO (Chrome ou Edge)
 1. Descompacte a pasta (substitua a antiga).
@@ -37,3 +37,11 @@ NOVO NA v3.1 (correções do processamento em lote)
 - Timeout da pesquisa aumentado de 12s para 20s (redes lentas).
 - Captcha aceito a partir de 3 caracteres e tratamento de código recusado melhorado.
 - Alunos com mesmo RA em escolas diferentes deixaram de ser confundidos.
+
+CORREÇÕES DA v3.1.1 (encontradas nos testes)
+- RA normalizado corretamente: a ficha mostra "12345678" e a lista "12345678-0";
+  agora os dois são comparados pela base do RA, sem o dígito verificador.
+- A ficha do aluno volta a ser reconhecida após clicar na lupa (antes dava "a ficha não abriu").
+- Alunos verificados não apareciam como "NÃO VERIFICADO" no Excel; corrigido.
+- O campo "Ano letivo" agora usa o value correto do select, não o texto da opção.
+- Mesmo RA em escolas diferentes gera registros separados e ambos entram no relatório.
