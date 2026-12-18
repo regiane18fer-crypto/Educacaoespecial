@@ -1,0 +1,26 @@
+VERIFICADOR DE DOCUMENTOS – EDUCAÇÃO ESPECIAL (SED)  v3.0
+
+INSTALAÇÃO / ATUALIZAÇÃO (Chrome ou Edge)
+1. Descompacte a pasta (substitua a antiga).
+2. chrome://extensions > "Modo do desenvolvedor" > "Carregar sem compactação" (ou recarregue a extensão).
+3. Dê F5 na SED.
+
+USO (um comando só)
+1. Abra o Relatório de Alunos com Necessidades Especiais e gere a lista da escola.
+2. No painel roxo, clique em "▶ Verificar lista inteira (gera Excel)".
+   - A extensão captura a lista, abre a Ficha do Aluno em outra aba e percorre todos os alunos:
+     preenche o RA, pesquisa, abre a ficha, lê a tabela "Tipo de Informação" (aba Deficiência) e fecha.
+   - Você só digita o código da imagem (captcha) quando ele pedir. Se a SED recusar o código, a extensão
+     pausa e espera um novo.
+   - Na primeira vez, se ela não souber o endereço da Ficha, abra a Ficha do Aluno uma vez e clique de novo.
+3. No final, o Excel (.xlsx) é baixado sozinho. O dashboard (ícone da extensão) mostra tudo organizado.
+
+EXCEL (abas)
+ Documentos: escola, aluno, RA, série, deficiência e Sim/Não para cada documento + pendências.
+ Pendências por escola | Resumo por escola | Registros na SED (cada documento e data cadastrados).
+
+OBSERVAÇÕES
+- Botões: ⏸ Pausar (continua de onde parou ao clicar de novo), ⏩ Continuar (se o código já está digitado).
+- "Verificar de novo também os já verificados" refaz todos.
+- Essenciais: Estudo de Caso, PAEE, PEI, Relatório de Acolhimento e Laudo (qualquer um dos 3).
+- Dados só no seu navegador. Faça backup (JSON) no dashboard antes de limpar.

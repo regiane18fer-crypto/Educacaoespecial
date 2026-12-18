@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard – Documentos Educação Especial</title>
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Documentos – Educação Especial</h1>
+    <p>Dados verificados na SED. Ficam guardados apenas neste navegador.</p>
+  </div>
+  <div class="barra">
+    <button id="b-xlsx" class="primario">⬇ Baixar Excel (.xlsx)</button>
+    <button id="b-csv">CSV</button>
+    <button id="b-json">💾 Backup (JSON)</button>
+    <button id="b-import">📂 Importar backup</button>
+    <button id="b-print">🖨 Imprimir / PDF</button>
+    <button id="b-limpar-fila" class="perigo">🗑 Apagar lista (fila)</button>
+    <button id="b-limpar" class="perigo">🗑 Apagar tudo</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main>
+  <section class="filtros">
+    <input id="busca" type="search" placeholder="Buscar aluno ou escola…">
+    <select id="f-escola"></select>
+    <select id="f-status">
+      <option value="">Todos</option>
+      <option value="completos">Essenciais completos</option>
+      <option value="pendentes">Com pendências</option>
+    </select>
+  </section>
+  <section class="kpis" id="kpis"></section>
+  <section class="cartao">
+    <h2>Relatório por escola</h2>
+    <div class="rolagem"><table id="t-escola"></table></div>
+    <h3>Pendências por documento</h3>
+    <div id="pend-escola"></div>
+  </section>
+  <section class="cartao">
+    <h2>Cobertura por tipo de documento</h2>
+    <div id="grafico"></div>
+  </section>
+  <section class="cartao" id="c-aguardando" hidden>
+    <h2>Aguardando verificação</h2>
+    <div class="rolagem"><table id="t-aguardando"></table></div>
+  </section>
+  <section class="cartao">
+    <h2>Alunos verificados</h2>
+    <div class="rolagem"><table id="tabela"></table></div>
+  </section>
+</main>
+<script src="xlsx.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
