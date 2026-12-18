@@ -1,4 +1,4 @@
-VERIFICADOR DE DOCUMENTOS – EDUCAÇÃO ESPECIAL (SED)  v3.1.1
+VERIFICADOR DE DOCUMENTOS – EDUCAÇÃO ESPECIAL (SED)  v3.1.2
 
 INSTALAÇÃO / ATUALIZAÇÃO (Chrome ou Edge)
 1. Descompacte a pasta (substitua a antiga).
@@ -45,3 +45,9 @@ CORREÇÕES DA v3.1.1 (encontradas nos testes)
 - Alunos verificados não apareciam como "NÃO VERIFICADO" no Excel; corrigido.
 - O campo "Ano letivo" agora usa o value correto do select, não o texto da opção.
 - Mesmo RA em escolas diferentes gera registros separados e ambos entram no relatório.
+
+CORREÇÃO DA v3.1.2 (download automático)
+- O Excel passa a ser salvo pela API de downloads da extensão, não por um clique simulado na página.
+- O Chrome bloqueava o clique simulado depois da verificação; agora o arquivo é baixado de verdade.
+- O painel só informa "baixado com sucesso" depois que o navegador confirma o download.
+- Se ainda assim o navegador bloquear, use o botão ⬇ Baixar Excel no painel ou no dashboard.
